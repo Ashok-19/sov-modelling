@@ -17,6 +17,15 @@ from .keywords import ctfidf_keywords
 log = logging.getLogger(__name__)
 
 
+def _duration(seconds):
+    """Like '1h 07m 12s', '4m 03s' or '9s'."""
+    h, rest = divmod(int(round(seconds)), 3600)
+    m, s = divmod(rest, 60)
+    if h:
+        return f"{h}h {m:02d}m {s:02d}s"
+    return f"{m}m {s:02d}s" if m else f"{s}s"
+
+
 class Timer:
     def __init__(self):
         self.times = {}
@@ -42,6 +51,7 @@ def run(input_path=config.DATA_FILE, sheet=config.SHEET, output_dir=config.OUTPU
     config.CACHE_DIR.mkdir(exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
     timer = Timer()
+    run_start = time.time()
     run_log = {"started": datetime.now().isoformat(timespec="seconds"),
                "embed_model": config.EMBED_FILE, "llm_model": config.LLM_FILE,
                "llm_thinking": config.LLM_THINKING,
@@ -166,6 +176,7 @@ def run(input_path=config.DATA_FILE, sheet=config.SHEET, output_dir=config.OUTPU
         server.stop()
 
     run_log["timings_s"] = {k: round(v, 1) for k, v in timer.times.items()}
+    run_log["timings_s"]["total"] = round(time.time() - run_start, 1)
     run_log["finished"] = datetime.now().isoformat(timespec="seconds")
     out_name = out_name or f"sov_themes_{datetime.now():%Y%m%d_%H%M}"
     # Rows we never cluster (the Non-MS / Noise topic and posts with no topic)
@@ -181,7 +192,9 @@ def run(input_path=config.DATA_FILE, sheet=config.SHEET, output_dir=config.OUTPU
 
     ui.set_stage("Writing output")
     write_outputs(out, run_log, output_dir, out_name)
-    ui.set_stage("Finished")
+    took = _duration(time.time() - run_start)
+    log.info("Finished in %s", took)
+    ui.set_stage(f"Finished in {took}")
     return kept, run_log
 
 

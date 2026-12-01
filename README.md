@@ -142,8 +142,8 @@ In the output folder (`output/` unless you pass `-o`):
     columns and "skipped" in Theme Assigned By.
   - **Theme Summary:** one row per theme with its post count, description
     and the five most typical posts.
-  - **Run Log:** the clustering settings and scores per topic, and how long
-    each stage took.
+  - **Run Log:** the clustering settings and scores per topic, how long each
+    stage took, and the total time for the run (`total`, in seconds).
 - `<name>_runlog.json`: the same, with every setting that was tried.
 
 `<name>` is `sov_themes_<date>_<time>` unless you pass `--output-name`. A full log of
