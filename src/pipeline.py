@@ -191,6 +191,12 @@ def run(input_path=config.DATA_FILE, sheet=config.SHEET, output_dir=config.OUTPU
              len(skipped))
 
     ui.set_stage("Writing output")
+    # Keep a copy of the finished results first, so a problem while writing the
+    # spreadsheet (a bad path, a full disk, the file open in Excel) never costs
+    # the run. Rerunning the same command also rebuilds everything from cache.
+    out.to_pickle(config.CACHE_DIR / "last_run_posts.pkl")
+    with open(config.CACHE_DIR / "last_run_log.json", "w") as f:
+        json.dump(run_log, f, indent=2, default=float)
     write_outputs(out, run_log, output_dir, out_name)
     took = _duration(time.time() - run_start)
     log.info("Finished in %s", took)
@@ -326,6 +332,9 @@ def summary_table(kept):
 
 def write_outputs(kept, run_log, output_dir, out_name):
     xlsx = output_dir / f"{out_name}.xlsx"
+    # --output-name may include folders (e.g. "nov/topic11"); create whatever
+    # doesn't exist yet.
+    xlsx.parent.mkdir(parents=True, exist_ok=True)
     original_cols = [c for c in kept.columns if c not in ("topic_clean", "topic_num")]
     with pd.ExcelWriter(xlsx) as w:
         kept.rename(columns={"topic_clean": "Topic"})[["Topic"] + original_cols].to_excel(
