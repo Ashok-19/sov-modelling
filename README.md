@@ -116,19 +116,26 @@ python run.py -i my_posts.csv -o results -t 9   # your own file and output folde
 
 ## Input file
 
-An Excel file (`.xlsx`) or a CSV with the same columns as the original sheet.
-Three columns are used:
+An Excel file (`.xlsx`) or a CSV. Three columns are used; their names are
+matched ignoring case, spaces and underscores, so `Post ID` and `Post_ID` both
+work:
 
 | Column | What it holds |
 | --- | --- |
 | `Post_ID` | an id for each post |
-| `Cleaned Post Content` | the post text (used exactly as it is) |
+| `Cleaned Post Content`, or `Message` if there isn't one | the post text, used exactly as it is |
 | `topics` | the topic, numbered like `9. Diagnosis & Healthcare Navigation` |
+
+If the post text is in some other column, name it with `--text-column`. The
+log says which columns it picked.
 
 All other columns are carried through to the output untouched. For Excel, the
 sheet is `Master Data` unless you pass `--sheet`. Topics called "Non-MS /
-Noise" are skipped, and a few spelling variants of topic names are folded
-together (see `TOPIC_ALIASES` in `src/config.py`).
+Noise" are skipped. If a topic is spelled several ways in the file (for
+example `8. Mechanism_of_Action_R&D_Approvals`), all spellings with the same
+number get the most common one, and the log lists them. Exact word-for-word
+repeated posts are counted in the log and the live display; all of them are
+kept and clustered.
 
 ## Output
 
@@ -166,6 +173,8 @@ A live display with:
 - the latest events: settings chosen, each theme as it's named, merge
   decisions, and any warnings in yellow or errors in red.
 
+When the run ends, the header and the log say how long it took in total.
+
 If the output isn't a terminal (piped, or redirected to a file), you get plain
 log lines instead.
 
@@ -200,6 +209,7 @@ The embedding model and the LLM never run at the same time.
 | `-t 5 9 11` | only these topic numbers (default: all) |
 | `-i file.xlsx` / `-i file.csv` | input file |
 | `--sheet "Master Data"` | Excel sheet to read |
+| `--text-column Message` | the column with the post text, if it isn't found on its own |
 | `-o folder` | output folder |
 | `--output-name topic11` | base name of the result files (`topic11.xlsx`, `topic11_runlog.json`); reusing a name overwrites |
 | `--leiden` | also run Leiden clustering as a cross-check |
