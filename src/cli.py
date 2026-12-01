@@ -18,9 +18,14 @@ def parse_args(argv=None):
                "  python run.py -i my_posts.csv -o results -t 5 9 11\n",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("-i", "--input", default=str(config.DATA_FILE),
-                   help="Excel (.xlsx) or CSV file with the posts. Needs the columns "
-                        f"'{config.ID_COL}', '{config.TEXT_COL}' and '{config.TOPIC_COL}'. "
+                   help="Excel (.xlsx) or CSV file with the posts. Needs a post id column "
+                        f"('{config.ID_COL}'), a topic column ('{config.TOPIC_COL}') and the post "
+                        "text (see --text-column). Names match ignoring case, spaces and "
+                        "underscores. "
                         "Default: data/ocrevus_ms_social_listening_classified.xlsx")
+    p.add_argument("--text-column", metavar="NAME",
+                   help="column that holds the post text (default: 'Cleaned Post Content', "
+                        "or 'Message' if the file doesn't have it)")
     p.add_argument("--sheet", default=config.SHEET, help="sheet to read when the input is Excel (default: %(default)s)")
     p.add_argument("-o", "--output-dir", default=str(config.OUTPUT_DIR), help="folder for the results (default: output/)")
     p.add_argument("-t", "--topics", type=int, nargs="+", metavar="N",
@@ -38,7 +43,7 @@ def main(argv=None):
     config.CACHE_DIR.mkdir(exist_ok=True)
 
     if args.list_topics:
-        for num, name in data.list_topics(data.load(args.input, args.sheet)).items():
+        for num, name in data.list_topics(data.load(args.input, args.sheet, args.text_column)).items():
             print(f"{num:>3}  {name}")
         return
 
@@ -55,7 +60,7 @@ def main(argv=None):
     if use_ui:
         progress.enable()
     try:
-        pipeline.run(args.input, args.sheet, args.output_dir, args.topics,
+        pipeline.run(args.input, args.sheet, args.output_dir, args.topics, args.text_column,
                      leiden=args.leiden, out_name=args.output_name)
     except Exception:
         progress.ui.set_stage("Failed, see the last lines below and cache/run.log")

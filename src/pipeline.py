@@ -36,7 +36,7 @@ class Timer:
 
 
 def run(input_path=config.DATA_FILE, sheet=config.SHEET, output_dir=config.OUTPUT_DIR,
-        topic_numbers=None, leiden=False, out_name=None):
+        topic_numbers=None, text_column=None, leiden=False, out_name=None):
     ui = progress.ui
     output_dir = Path(output_dir)
     config.CACHE_DIR.mkdir(exist_ok=True)
@@ -49,7 +49,7 @@ def run(input_path=config.DATA_FILE, sheet=config.SHEET, output_dir=config.OUTPU
 
     ui.set_stage("Loading posts")
     with timer("load"):
-        df = data.load(input_path, sheet)
+        df = data.load(input_path, sheet, text_column)
         available = data.list_topics(df)
         wanted = sorted(set(topic_numbers)) if topic_numbers else list(available)
         missing = [t for t in wanted if t not in available]
@@ -57,6 +57,7 @@ def run(input_path=config.DATA_FILE, sheet=config.SHEET, output_dir=config.OUTPU
             raise SystemExit(f"Unknown topic number(s) {missing}. Available: {available}")
         kept = df[df["topic_num"].isin(wanted)].copy()
         log.info("%d posts in selected topics", len(kept))
+        log_repeats(kept, run_log)
         for num in wanted:
             ui.add_topic(available[num], int((kept["topic_num"] == num).sum()))
 
@@ -205,6 +206,23 @@ def estimate_prompt_tokens(texts, vecs, labels):
         near = [ids[j] for j in np.argsort(-(cmat @ cmat[i])) if ids[j] != c][:themes.MERGE_NEIGHBOURS]
         merge = max(merge, examples[c] + sum(examples[o] for o in near))
     return max(naming, merge) // 3 + 1500
+
+
+def log_repeats(kept, run_log):
+    """Report exact, word-for-word repeated posts. They are all kept and clustered."""
+    text = kept[config.TEXT_COL].fillna("").astype(str)
+    repeated = text.duplicated(keep=False)
+    extra = int(text.duplicated().sum())
+    log.info("Exact repeats: %d posts are word-for-word copies of another post "
+             "(%d distinct texts repeated, %d extra copies). All are kept.",
+             int(repeated.sum()), int(text[repeated].nunique()), extra)
+    per_topic = {}
+    for name, g in kept.assign(_t=text).groupby("topic_clean"):
+        n = int(g["_t"].duplicated().sum())
+        if n:
+            per_topic[name] = n
+            log.info("  %s: %d extra copies", name, n)
+    run_log["exact_repeats"] = {"extra_copies": extra, "per_topic": per_topic}
 
 
 class LLMServer:

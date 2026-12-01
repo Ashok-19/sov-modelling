@@ -11,6 +11,9 @@ OUTPUT_DIR = ROOT / "output"
 
 ID_COL = "Post_ID"
 TEXT_COL = "Cleaned Post Content"
+# If the file has no column named TEXT_COL, these are tried in order (or pass
+# --text-column). Post text is always used exactly as it is in the file.
+TEXT_COL_FALLBACKS = ["Message"]
 TOPIC_COL = "topics"
 
 # Topic spellings that mean the same thing as an existing topic.
