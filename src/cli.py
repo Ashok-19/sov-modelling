@@ -18,7 +18,7 @@ def parse_args(argv=None):
                "  python run.py -i my_posts.csv -o results -t 5 9 11\n",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("-i", "--input", default=str(config.DATA_FILE),
-                   help="Excel (.xlsx) or CSV file with the posts. Needs a post id column "
+                   help="Excel (.xlsx), CSV or JSON file with the posts (for prompt results, see prompt_results/README.md). Needs a post id column "
                         f"('{config.ID_COL}'), a topic column ('{config.TOPIC_COL}') and the post "
                         "text (see --text-column). Names match ignoring case, spaces and "
                         "underscores. "

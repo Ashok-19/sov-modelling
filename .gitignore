@@ -11,6 +11,10 @@ model/*
 !cache/.gitkeep
 !output/.gitkeep
 !model/.gitkeep
+# prompt classification results hold client posts: keep only the script and README
+prompt_results/*
+!prompt_results/README.md
+!prompt_results/make_sov_input.py
 
 # never commit client data or anything big, wherever it ends up
 *.xlsx

@@ -137,6 +137,20 @@ number get the most common one, and the log lists them. Exact word-for-word
 repeated posts are counted in the log and the live display; all of them are
 kept and clustered.
 
+### Using the Gemini prompt results
+
+The MS classification prompt writes `results_v1.json`. Put it in
+`prompt_results/` and convert it to this pipeline's input:
+
+```bash
+python prompt_results/make_sov_input.py prompt_results/results_v1.json
+python run.py -i prompt_results/sov_input_v1.json
+```
+
+The converter keeps only `Post_ID`, `Message` and `topics`, numbers the 11
+prompt topics 1-11 in the prompt's order, and drops posts marked "Not
+MS-related" and posts the model never answered. See `prompt_results/README.md`.
+
 ## Output
 
 In the output folder (`output/` unless you pass `-o`):
