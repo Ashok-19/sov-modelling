@@ -1,5 +1,6 @@
 """Loading the spreadsheet and tidying topic names."""
 
+import json
 import logging
 import re
 from pathlib import Path
@@ -58,7 +59,7 @@ def standard_topic_names(df):
 
 
 def load(path=config.DATA_FILE, sheet=config.SHEET, text_column=None):
-    """Read the posts from an Excel file (.xlsx/.xls) or a CSV.
+    """Read the posts from an Excel file (.xlsx/.xls), a CSV or a JSON list of posts.
 
     Column names are matched ignoring case, spaces and underscores. The post
     text comes from `text_column` if given, otherwise TEXT_COL or, failing
@@ -69,6 +70,11 @@ def load(path=config.DATA_FILE, sheet=config.SHEET, text_column=None):
         raise SystemExit(f"Input file not found: {path}")
     if path.lower().endswith(".csv"):
         df = pd.read_csv(path)
+    elif path.lower().endswith(".json"):
+        # A list of posts, e.g. from prompt_results/make_sov_input.py. Read with
+        # json + DataFrame (not pd.read_json) so long numeric ids stay as text.
+        with open(path, encoding="utf-8") as f:
+            df = pd.DataFrame(json.load(f))
     else:
         df = pd.read_excel(path, sheet_name=sheet)
     id_col = _find_column(df, WANTED["id"])

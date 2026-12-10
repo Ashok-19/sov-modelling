@@ -29,8 +29,12 @@ SKIP_TOPIC_WORDS = ("non-ms", "noise")
 MODELS_DIR = Path(os.environ.get("SOV_MODELS_DIR", ROOT / "model"))
 LLAMA_SERVER = os.environ.get("LLAMA_SERVER", "llama-server")
 
-EMBED_REPO = "Qwen/Qwen3-Embedding-4B-GGUF"
-EMBED_FILE = "Qwen3-Embedding-4B-Q5_K_M.gguf"
+EMBED_REPO = os.environ.get("SOV_EMBED_REPO", "Qwen/Qwen3-Embedding-4B-GGUF")
+EMBED_FILE = os.environ.get("SOV_EMBED_FILE", "Qwen3-Embedding-4B-Q5_K_M.gguf")
+EMBED_NAME = "Qwen3-Embedding-4B"
+# Seconds to wait for one batch of embeddings. On a GPU a batch takes seconds;
+# on a CPU a batch holding one very long post can take many minutes.
+EMBED_TIMEOUT = int(os.environ.get("SOV_EMBED_TIMEOUT", 600))
 EMBED_INSTRUCTION = (
     "Instruct: Identify the main claim, topic or theme of the given social media post "
     "about multiple sclerosis (MS)\nQuery: "
@@ -40,8 +44,9 @@ EMBED_INSTRUCTION = (
 # placed in their nearest theme afterwards, the same way as noise posts.
 MIN_WORDS_TO_CLUSTER = 5
 
-LLM_REPO = "unsloth/gemma-4-E4B-it-GGUF"
-LLM_FILE = "gemma-4-E4B-it-Q4_K_M.gguf"
+LLM_REPO = os.environ.get("SOV_LLM_REPO", "unsloth/gemma-4-E4B-it-GGUF")
+LLM_FILE = os.environ.get("SOV_LLM_FILE", "gemma-4-E4B-it-Q4_K_M.gguf")
+LLM_NAME = "Gemma 4 E4B"
 # Largest context window the naming model may use. Gemma 4 E4B supports 128k.
 LLM_CTX = int(os.environ.get("SOV_LLM_CTX", 131072))
 # The context is sized to the job, topic by topic: before each topic the run
@@ -71,3 +76,23 @@ LLM_THINKING = os.environ.get("SOV_LLM_THINKING", "1") != "0"
 LLM_THINKING_BUDGET = int(os.environ.get("SOV_LLM_THINKING_BUDGET", 8192))
 
 PORT = int(os.environ.get("SOV_PORT", 8091))
+
+# --light: smaller models from the same two families, for a laptop without an
+# NVIDIA GPU (everything runs on the CPU). Same clustering method; the vectors
+# are a little less sharp and the theme names a little plainer. Embeddings and
+# LLM answers are cached per model, so light and full runs never mix.
+LIGHT_EMBED = ("Qwen/Qwen3-Embedding-0.6B-GGUF", "Qwen3-Embedding-0.6B-Q8_0.gguf", "Qwen3-Embedding-0.6B")
+LIGHT_LLM = ("unsloth/gemma-4-E2B-it-GGUF", "gemma-4-E2B-it-Q4_K_M.gguf", "Gemma 4 E2B")
+
+
+def use_light_models():
+    """Switch to the small models, thinking off and long timeouts (see --light)."""
+    global EMBED_REPO, EMBED_FILE, EMBED_NAME, LLM_REPO, LLM_FILE, LLM_NAME
+    global LLM_THINKING, LLM_THINKING_BUDGET, EMBED_TIMEOUT
+    EMBED_REPO, EMBED_FILE, EMBED_NAME = LIGHT_EMBED
+    LLM_REPO, LLM_FILE, LLM_NAME = LIGHT_LLM
+    # Thinking roughly doubles the time per answer, which hurts most on a CPU.
+    LLM_THINKING = False
+    LLM_THINKING_BUDGET = 0
+    if "SOV_EMBED_TIMEOUT" not in os.environ:
+        EMBED_TIMEOUT = 3600

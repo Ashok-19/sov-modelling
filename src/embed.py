@@ -1,4 +1,4 @@
-"""Post embeddings with Qwen3-Embedding-4B running in llama.cpp.
+"""Post embeddings with Qwen3-Embedding (4B, or 0.6B with --light) running in llama.cpp.
 
 Vectors are cached on disk by a hash of the exact text sent to the model, so a
 rerun (or a run on another topic) only embeds posts it hasn't seen before.
@@ -100,7 +100,7 @@ def embed_posts(texts):
                 chunk = todo[i:i + BATCH]
                 t0 = time.time()
                 r = requests.post(url + "/v1/embeddings",
-                                  json={"input": [p for _, p in chunk]}, timeout=600)
+                                  json={"input": [p for _, p in chunk]}, timeout=config.EMBED_TIMEOUT)
                 r.raise_for_status()
                 tokens = r.json().get("usage", {}).get("prompt_tokens", 0)
                 progress.ui.embed_done(len(chunk), tokens, time.time() - t0)

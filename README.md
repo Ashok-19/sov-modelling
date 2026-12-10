@@ -114,6 +114,30 @@ python run.py                            # every topic
 python run.py -i my_posts.csv -o results -t 9   # your own file and output folder
 ```
 
+## Laptop mode (no NVIDIA GPU)
+
+Without an NVIDIA GPU everything runs on the CPU, and the full-size models are
+very slow there (hours for embedding, much longer for naming). `--light`
+switches to smaller models from the same two families:
+
+| Step | Default | `--light` |
+| --- | --- | --- |
+| Embedding | Qwen3-Embedding-4B (Q5_K_M) | Qwen3-Embedding-0.6B (Q8_0, ~0.6 GB) |
+| Naming and merging | Gemma 4 E4B (Q4_K_M) | Gemma 4 E2B (Q4_K_M, ~3.1 GB) |
+| Gemma thinking | on | off |
+| Embedding request timeout | 10 min | 60 min |
+
+```bash
+python run.py -i prompt_results/sov_input_v1.json --light -t 6   # try the smallest topic first
+python run.py -i prompt_results/sov_input_v1.json --light
+```
+
+The clustering method (PCA, UMAP, HDBSCAN, stability checks, splitting,
+merging, leftover placement) is the same. Expect slightly less sharp clusters
+and plainer theme names. Embeddings and LLM answers are cached per model, so
+light and full runs never mix, and an interrupted run picks up where it stopped.
+You still need `llama-server`; the CPU build is enough.
+
 ## Input file
 
 An Excel file (`.xlsx`) or a CSV. Three columns are used; their names are
@@ -136,6 +160,20 @@ example `8. Mechanism_of_Action_R&D_Approvals`), all spellings with the same
 number get the most common one, and the log lists them. Exact word-for-word
 repeated posts are counted in the log and the live display; all of them are
 kept and clustered.
+
+### Using the Gemini prompt results
+
+The MS classification prompt writes `results_v1.json`. Put it in
+`prompt_results/` and convert it to this pipeline's input:
+
+```bash
+python prompt_results/make_sov_input.py prompt_results/results_v1.json
+python run.py -i prompt_results/sov_input_v1.json
+```
+
+The converter keeps only `Post_ID`, `Message` and `topics`, numbers the 11
+prompt topics 1-11 in the prompt's order, and drops posts marked "Not
+MS-related" and posts the model never answered. See `prompt_results/README.md`.
 
 ## Output
 
