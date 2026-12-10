@@ -71,7 +71,7 @@ def run(input_path=config.DATA_FILE, sheet=config.SHEET, output_dir=config.OUTPU
         for num in wanted:
             ui.add_topic(available[num], int((kept["topic_num"] == num).sum()))
 
-    ui.set_stage("Embedding posts (Qwen3-Embedding-4B)")
+    ui.set_stage(f"Embedding posts ({config.EMBED_NAME})")
     with timer("embed"):
         vecs = embed.embed_posts(kept[config.TEXT_COL].fillna("").astype(str).tolist())
 
@@ -115,14 +115,14 @@ def run(input_path=config.DATA_FILE, sheet=config.SHEET, output_dir=config.OUTPU
     kept["Theme Similarity"] = np.nan
     server = LLMServer(config.LLM_CTX, timer)
     try:
-        ui.set_stage("Naming and merging themes (Gemma 4 E4B" +
+        ui.set_stage(f"Naming and merging themes ({config.LLM_NAME}" +
                      (", thinking on)" if config.LLM_THINKING else ")"))
         for num, (mask, texts, tv, labels, kw, substantive, cluster_time) in per_topic.items():
             name = available[num]
             info = run_log["topics"][name]
             t0 = time.time() - cluster_time
             server.ensure(estimate_prompt_tokens(texts, tv, labels))
-            ui.set_stage(f"Naming and merging themes (Gemma 4 E4B, {server.ctx // 1024}k context" +
+            ui.set_stage(f"Naming and merging themes ({config.LLM_NAME}, {server.ctx // 1024}k context" +
                          (", thinking on)" if config.LLM_THINKING else ")"))
             while True:
                 try:
@@ -279,7 +279,7 @@ class LLMServer:
         # If the GPU has less room than the table expects (another program using
         # VRAM, say), move a few more layers to the CPU and try again.
         for attempt in range(4):
-            progress.ui.set_stage(f"Loading Gemma 4 E4B ({ctx // 1024}k context)")
+            progress.ui.set_stage(f"Loading {config.LLM_NAME} ({ctx // 1024}k context)")
             try:
                 with self.timer("llm load"):
                     self.cm = llm.start(ctx, cpu_layers)

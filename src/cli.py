@@ -35,11 +35,17 @@ def parse_args(argv=None):
                    help="base file name for the results, without extension: writes FILENAME.xlsx and "
                         "FILENAME_runlog.json (default: sov_themes_<date>_<time>)")
     p.add_argument("--leiden", action="store_true", help="also run a Leiden clustering as a cross-check")
+    p.add_argument("--light", action="store_true",
+                   help="laptop mode for machines without an NVIDIA GPU: smaller models "
+                        "(Qwen3-Embedding-0.6B and Gemma 4 E2B), thinking off and longer timeouts. "
+                        "Same clustering method; first run downloads about 3.8 GB")
     return p.parse_args(argv)
 
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.light:
+        config.use_light_models()
     config.CACHE_DIR.mkdir(exist_ok=True)
 
     if args.list_topics:

@@ -114,6 +114,30 @@ python run.py                            # every topic
 python run.py -i my_posts.csv -o results -t 9   # your own file and output folder
 ```
 
+## Laptop mode (no NVIDIA GPU)
+
+Without an NVIDIA GPU everything runs on the CPU, and the full-size models are
+very slow there (hours for embedding, much longer for naming). `--light`
+switches to smaller models from the same two families:
+
+| Step | Default | `--light` |
+| --- | --- | --- |
+| Embedding | Qwen3-Embedding-4B (Q5_K_M) | Qwen3-Embedding-0.6B (Q8_0, ~0.6 GB) |
+| Naming and merging | Gemma 4 E4B (Q4_K_M) | Gemma 4 E2B (Q4_K_M, ~3.1 GB) |
+| Gemma thinking | on | off |
+| Embedding request timeout | 10 min | 60 min |
+
+```bash
+python run.py -i prompt_results/sov_input_v1.json --light -t 6   # try the smallest topic first
+python run.py -i prompt_results/sov_input_v1.json --light
+```
+
+The clustering method (PCA, UMAP, HDBSCAN, stability checks, splitting,
+merging, leftover placement) is the same. Expect slightly less sharp clusters
+and plainer theme names. Embeddings and LLM answers are cached per model, so
+light and full runs never mix, and an interrupted run picks up where it stopped.
+You still need `llama-server`; the CPU build is enough.
+
 ## Input file
 
 An Excel file (`.xlsx`) or a CSV. Three columns are used; their names are
